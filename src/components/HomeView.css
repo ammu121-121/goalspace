@@ -1,0 +1,440 @@
+.home-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.home-page-header {
+  margin-bottom: 0;
+}
+
+/* Activity Streak Card (LeetCode-style) */
+.home-streak-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.home-streak-card.is-active-today {
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+.home-streak-main {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.home-streak-icon-wrap {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.home-streak-card.is-active-today .home-streak-icon-wrap {
+  background-color: rgba(245, 158, 11, 0.16);
+  color: #d97706;
+}
+
+.home-streak-card.is-pending-today .home-streak-icon-wrap {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+:root[data-theme='dark'] .home-streak-card.is-active-today .home-streak-icon-wrap {
+  color: #fbbf24;
+}
+
+.home-streak-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-streak-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.home-streak-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.home-streak-status-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.home-streak-status-pill.is-done {
+  background-color: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+:root[data-theme='dark'] .home-streak-status-pill.is-done {
+  color: #4ade80;
+}
+
+.home-streak-hint {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.home-streak-stats-group {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.home-streak-counters {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.home-streak-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.home-streak-stat-value {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.home-streak-stat-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.home-streak-week {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.home-streak-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.home-streak-day-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.home-streak-day.is-active .home-streak-day-dot {
+  background-color: #f59e0b;
+  border-color: #d97706;
+}
+
+.home-streak-day.is-today:not(.is-active) .home-streak-day-dot {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+.home-streak-day-label {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Daily Affirmation */
+.daily-affirmation-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.daily-affirmation-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.daily-affirmation-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.daily-affirmation-window {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.daily-affirmation-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+
+.home-link-btn {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  transition: color 0.15s ease;
+}
+
+.home-link-btn:hover {
+  color: var(--text);
+}
+
+.daily-affirmation-quote {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.daily-affirmation-empty {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.daily-affirmation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.daily-affirmation-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.daily-affirmation-entry.is-delivered {
+  border-color: rgba(22, 163, 74, 0.3);
+}
+
+.daily-affirmation-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.daily-affirmation-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.daily-affirmation-pill.is-neutral {
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.daily-affirmation-pill.is-delivered {
+  background-color: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.daily-affirmation-pill.is-missed {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: var(--danger);
+}
+
+:root[data-theme='dark'] .daily-affirmation-pill.is-delivered {
+  color: #4ade80;
+}
+
+/* Summary Grid */
+.home-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.home-summary-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.home-summary-card:hover {
+  border-color: var(--accent);
+}
+
+.home-summary-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.home-summary-value {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.home-summary-action {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--accent);
+  margin-top: 2px;
+}
+
+.home-summary-action.is-warning {
+  color: var(--danger);
+}
+
+/* Active Goals Progress Panel */
+.home-goals-panel {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.home-goals-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-goals-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.home-goals-subtitle {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.home-goals-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.home-goal-row {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.home-goal-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.home-goal-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-goal-bar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.home-goal-bar-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.home-goal-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background-color: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.home-goal-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--accent);
+  transition: width 0.25s ease;
+}
+
+.home-goal-fill.is-tasks {
+  background-color: #10b981;
+}

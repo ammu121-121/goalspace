@@ -1,0 +1,783 @@
+.vision-page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.vision-storage-warning {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(220, 38, 38, 0.35);
+  background-color: rgba(220, 38, 38, 0.08);
+  color: #dc2626;
+  font-size: 13.5px;
+}
+
+:root[data-theme='dark'] .vision-storage-warning {
+  color: #f87171;
+}
+
+.vision-section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.vision-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.vision-page-header {
+  margin-bottom: 0;
+}
+
+/* Buttons */
+.vision-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 500;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    opacity 0.15s ease;
+}
+
+.vision-btn-sm {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 13px;
+}
+
+.vision-btn:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+.vision-btn-primary {
+  background-color: var(--accent);
+  color: #ffffff;
+}
+
+:root[data-theme='dark'] .vision-btn-primary {
+  color: #0b0f17;
+}
+
+.vision-btn-primary:hover:not(:disabled) {
+  opacity: 0.92;
+}
+
+.vision-btn-secondary {
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  color: var(--text-muted);
+}
+
+.vision-btn-secondary:hover:not(:disabled) {
+  background-color: var(--surface-subtle);
+  color: var(--text);
+}
+
+/* Form */
+.vision-form-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.vision-form-title {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.vision-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.vision-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vision-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.vision-upload-area {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+
+.vision-upload-empty {
+  width: 100%;
+  min-height: 120px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.vision-preview-wrap {
+  width: 100%;
+  max-width: 360px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.vision-preview-img {
+  display: block;
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+}
+
+.vision-upload-trigger {
+  cursor: pointer;
+}
+
+.vision-file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+.vision-input {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  transition: border-color 0.15s ease;
+}
+
+.vision-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.vision-textarea {
+  resize: vertical;
+  min-height: 68px;
+}
+
+.vision-error {
+  font-size: 12.5px;
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .vision-error {
+  color: #f87171;
+}
+
+.vision-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Vision Grid */
+.vision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.vision-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.vision-card-media {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background-color: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.vision-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vision-card-body {
+  padding: 14px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vision-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vision-card-caption {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.vision-card-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.vision-card-description {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.vision-icon-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.vision-icon-btn:hover {
+  background-color: var(--surface-subtle);
+  color: var(--text);
+}
+
+.vision-icon-btn.is-danger:hover {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .vision-icon-btn.is-danger:hover {
+  background-color: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+}
+
+.vision-empty {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-md);
+  padding: 36px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vision-empty-title {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.vision-empty-hint {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+/* Personal Affirmations */
+.affirmations-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.affirmations-top-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.affirmations-top-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.affirmation-schedule-panel {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.affirmation-schedule-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.affirmation-schedule-window-pill {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.affirmation-schedule-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.affirmation-schedule-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+}
+
+.affirmation-schedule-item.is-delivered {
+  border-color: rgba(22, 163, 74, 0.35);
+}
+
+.affirmation-schedule-time {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+  min-width: 68px;
+}
+
+.affirmation-schedule-text {
+  flex: 1;
+  min-width: 180px;
+  font-size: 13.5px;
+  color: var(--text);
+}
+
+.affirmation-schedule-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.affirmation-delivery-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.affirmation-delivery-badge.is-delivered {
+  background-color: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+:root[data-theme='dark'] .affirmation-delivery-badge.is-delivered {
+  color: #4ade80;
+}
+
+.affirmation-delivery-badge.is-missed {
+  background-color: rgba(220, 38, 38, 0.12);
+  color: #dc2626;
+}
+
+:root[data-theme='dark'] .affirmation-delivery-badge.is-missed {
+  color: #f87171;
+}
+
+.affirmation-delivery-badge.is-paused {
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.affirmation-inline-tag {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.affirmation-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.affirmation-mode-btn {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--surface);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-muted);
+  text-align: center;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.affirmation-mode-btn:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.affirmation-mode-btn.is-active {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.affirmation-item.is-paused {
+  opacity: 0.72;
+}
+
+.affirmation-past-override-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  background-color: rgba(245, 158, 11, 0.08);
+  font-size: 13px;
+  color: var(--text);
+}
+
+.affirmations-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.affirmations-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+
+.affirmations-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.affirmations-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.affirmation-date-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.affirmation-date-picker {
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  padding: 4px;
+}
+
+.affirmation-spotlight {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.affirmation-spotlight-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.affirmation-spotlight-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.affirmation-spotlight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.affirmation-spotlight-quote {
+  font-size: 15.5px;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.affirmation-muted-notice {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.affirmation-create-card,
+.affirmation-edit-card {
+  width: 100%;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.affirmation-create-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.affirmation-field-full {
+  grid-column: 1 / -1;
+}
+
+.affirmation-notify-inputs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+
+.affirmation-notify-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.affirmation-time-input {
+  max-width: 140px;
+}
+
+.affirmation-create-actions,
+.affirmation-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.affirmations-empty {
+  font-size: 13.5px;
+  color: var(--text-muted);
+}
+
+.affirmation-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.affirmation-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background-color: var(--bg);
+}
+
+.affirmation-item.is-selected-date {
+  border-color: var(--accent);
+}
+
+.affirmation-content {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+
+.affirmation-text {
+  font-size: 14.5px;
+  font-weight: 500;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.affirmation-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.affirmation-date-badge,
+.affirmation-today-badge,
+.affirmation-notify-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.affirmation-date-badge {
+  background-color: var(--surface-subtle);
+  color: var(--text-muted);
+}
+
+.affirmation-today-badge,
+.affirmation-notify-badge {
+  background-color: var(--accent-soft);
+  color: var(--accent);
+}
+
+.affirmation-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.affirmation-switch {
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  background-color: var(--surface-subtle);
+  border: 1px solid var(--border);
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.affirmation-switch.is-on {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.affirmation-switch-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background-color: var(--text-muted);
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.affirmation-switch.is-on .affirmation-switch-thumb {
+  transform: translateX(15px);
+  background-color: #ffffff;
+}
+
+:root[data-theme='dark'] .affirmation-switch.is-on .affirmation-switch-thumb {
+  background-color: #0b0f17;
+}
+
+@media (max-width: 640px) {
+  .affirmation-create-grid,
+  .affirmation-mode-toggle {
+    grid-template-columns: 1fr;
+  }
+
+  .affirmation-date-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

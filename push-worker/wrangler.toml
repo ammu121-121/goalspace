@@ -1,0 +1,17 @@
+name = "goalspace-push-worker"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+# Optional: restrict CORS to your deployed frontend origin (e.g. "https://goalspace.vercel.app")
+# Leave "*" during initial testing, then tighten to your exact frontend domain.
+ALLOWED_ORIGIN = "*"
+
+[[d1_databases]]
+binding = "GOALSPACE_DB"
+database_name = "goalspace-push"
+# Replace with the database_id output from: npx wrangler d1 create goalspace-push
+database_id = "29cfcc5f-c702-47a4-8677-aa424d9b539c"
