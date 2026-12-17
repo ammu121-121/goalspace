@@ -277,17 +277,6 @@
   flex-wrap: wrap;
 }
 
-.settings-push-url-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.settings-field-grow {
-  flex: 1 1 280px;
-}
-
 .settings-input-sm {
   width: 96px;
 }

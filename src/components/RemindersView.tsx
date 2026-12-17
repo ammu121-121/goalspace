@@ -272,15 +272,17 @@ export function RemindersView({
         <div className="notification-push-row">
           <div className="notification-push-meta">
             <span
-              className={`notification-push-pill ${pushSubscribed && pushConfigured ? 'is-ok' : ''}`}
+              className={`notification-push-pill ${pushSubscribed && pushConfigured && notificationPermission === 'granted' ? 'is-ok' : ''}`}
             >
               {!pushSupported
                 ? 'Web Push unsupported here'
                 : !pushConfigured
                   ? 'Push backend not configured'
-                  : pushSubscribed
-                    ? `Background push active${pushQueuedCount !== null ? ` · ${pushQueuedCount} queued` : ''}`
-                    : 'Background push inactive'}
+                  : notificationPermission === 'denied'
+                    ? 'Permission blocked'
+                    : pushSubscribed
+                      ? `Background push active${pushQueuedCount !== null ? ` · ${pushQueuedCount} queued` : ''}`
+                      : 'Background push inactive'}
             </span>
           </div>
 
@@ -332,14 +334,25 @@ export function RemindersView({
           </p>
         )}
 
+        {pushConfigured &&
+          notificationPermission === 'denied' &&
+          !pushErrorMessage && (
+            <p className="notification-push-error" role="alert">
+              Notifications are blocked in your browser site settings. Re-allow
+              notifications for GoalSpace to enable Background Push.
+            </p>
+          )}
+
         <p className="notification-limitation-note">
           {!isOnline
             ? 'Offline mode: reminders still fire locally while GoalSpace is open, and offline edits will sync to Background Push once internet returns.'
-            : pushSubscribed && pushConfigured
-              ? 'Background Web Push is active. Synced reminders deliver when GoalSpace or the browser is closed only while your device has internet access.'
-              : !pushConfigured
-                ? 'Push worker URL is not configured yet—reminders fire only while GoalSpace is open. Configure the push worker in Settings for online closed-app delivery.'
-                : 'Enable Background Push above to receive synced reminders when GoalSpace or the browser is closed (requires internet connectivity; Focus timer alerts only run while open).'}
+            : !pushConfigured
+              ? 'Background push service is unavailable in this environment—reminders currently fire only while GoalSpace is open.'
+              : notificationPermission === 'denied'
+                ? 'Browser notifications are blocked in site settings; in-app reminder banners while GoalSpace is open are still shown.'
+                : pushSubscribed
+                  ? 'Background Web Push is active. Synced reminders deliver when GoalSpace or the browser is closed only while your device has internet access.'
+                  : 'Enable Background Push above to receive synced reminders when GoalSpace or the browser is closed (requires internet connectivity; Focus timer alerts only run while open).'}
         </p>
       </div>
 

@@ -18,6 +18,8 @@ import { isTaskCompleted } from './tasks'
 export const PUSH_DEVICE_STORAGE_KEY = 'goalspace-push-device'
 export const PUSH_API_URL_OVERRIDE_KEY = 'goalspace-push-api-url'
 export const PUSH_SYNC_PENDING_STORAGE_KEY = 'goalspace-push-sync-pending'
+export const DEFAULT_PRODUCTION_PUSH_API_URL =
+  'https://goalspace-push-worker.goalspace-notifications-ammu.workers.dev'
 const PUSH_META_CACHE = 'goalspace-push-meta-v1'
 const PUSH_META_URL = '/__goalspace_push_meta__.json'
 
@@ -77,13 +79,21 @@ export async function persistPushMetaForServiceWorker(
   apiBase: string,
   identity: PushDeviceIdentity,
   vapidPublicKey?: string,
-  pendingSubscriptionSync = false,
+  pendingSubscriptionSync?: boolean,
 ): Promise<void> {
   if (typeof window === 'undefined' || !('caches' in window) || !apiBase) {
     return
   }
   try {
     const cache = await window.caches.open(PUSH_META_CACHE)
+    const existing = await cache.match(PUSH_META_URL)
+    const prev = existing
+      ? ((await existing.json().catch(() => null)) as {
+          vapidPublicKey?: string
+          pendingSubscriptionSync?: boolean
+        } | null)
+      : null
+
     let resolvedKey = vapidPublicKey?.trim() || ''
     if (!resolvedKey) {
       const envKey =
@@ -92,18 +102,23 @@ export async function persistPushMetaForServiceWorker(
           : ''
       if (envKey) {
         resolvedKey = envKey
-      } else {
-        const existing = await cache.match(PUSH_META_URL)
-        if (existing) {
-          const prev = (await existing.json().catch(() => null)) as {
-            vapidPublicKey?: string
-          } | null
-          if (typeof prev?.vapidPublicKey === 'string') {
-            resolvedKey = prev.vapidPublicKey
-          }
+      } else if (typeof prev?.vapidPublicKey === 'string') {
+        resolvedKey = prev.vapidPublicKey
+      }
+      if (!resolvedKey) {
+        try {
+          resolvedKey = await resolveVapidPublicKey(apiBase)
+        } catch {
+          // Offline or backend unavailable — still persist apiBase and device identity below
         }
       }
     }
+
+    const nextPendingSync =
+      pendingSubscriptionSync !== undefined
+        ? pendingSubscriptionSync
+        : Boolean(prev?.pendingSubscriptionSync)
+
     await cache.put(
       PUSH_META_URL,
       new Response(
@@ -112,7 +127,7 @@ export async function persistPushMetaForServiceWorker(
           deviceId: identity.deviceId,
           deviceSecret: identity.deviceSecret,
           ...(resolvedKey ? { vapidPublicKey: resolvedKey } : {}),
-          pendingSubscriptionSync,
+          pendingSubscriptionSync: nextPendingSync,
         }),
         { headers: { 'Content-Type': 'application/json' } },
       ),
@@ -179,19 +194,38 @@ export interface AffirmationCycleConfigPayload {
   lastScheduledDate: string
 }
 
-export function getEnvPushApiUrl(): string {
-  const raw = import.meta.env.VITE_PUSH_API_URL
+export function normalizePushApiUrl(raw: unknown): string {
   return typeof raw === 'string' ? raw.trim().replace(/\/+$/, '') : ''
+}
+
+export function resolvePushApiBaseUrl({
+  envUrl,
+  isProd,
+  storedOverride,
+}: {
+  envUrl?: unknown
+  isProd: boolean
+  storedOverride?: unknown
+}): string {
+  const normalizedEnv = normalizePushApiUrl(envUrl)
+  if (normalizedEnv) return normalizedEnv
+  if (isProd) return DEFAULT_PRODUCTION_PUSH_API_URL
+  return normalizePushApiUrl(storedOverride)
+}
+
+export function getEnvPushApiUrl(): string {
+  return resolvePushApiBaseUrl({
+    envUrl: import.meta.env.VITE_PUSH_API_URL,
+    isProd: Boolean(import.meta.env.PROD),
+  })
 }
 
 export function getStoredPushApiUrlOverride(): string {
   if (typeof window === 'undefined') return ''
   try {
-    return (
-      window.localStorage.getItem(PUSH_API_URL_OVERRIDE_KEY) || ''
+    return normalizePushApiUrl(
+      window.localStorage.getItem(PUSH_API_URL_OVERRIDE_KEY) || '',
     )
-      .trim()
-      .replace(/\/+$/, '')
   } catch {
     return ''
   }
@@ -199,7 +233,7 @@ export function getStoredPushApiUrlOverride(): string {
 
 export function setStoredPushApiUrlOverride(url: string): void {
   if (typeof window === 'undefined') return
-  const cleaned = url.trim().replace(/\/+$/, '')
+  const cleaned = normalizePushApiUrl(url)
   try {
     if (cleaned) {
       window.localStorage.setItem(PUSH_API_URL_OVERRIDE_KEY, cleaned)
@@ -212,7 +246,21 @@ export function setStoredPushApiUrlOverride(url: string): void {
 }
 
 export function getPushApiBaseUrl(): string {
-  return getEnvPushApiUrl() || getStoredPushApiUrlOverride()
+  const envOrProdUrl = getEnvPushApiUrl()
+  if (envOrProdUrl) {
+    // Discard stale manual overrides whenever env or production default is active
+    if (typeof window !== 'undefined') {
+      try {
+        if (window.localStorage.getItem(PUSH_API_URL_OVERRIDE_KEY)) {
+          window.localStorage.removeItem(PUSH_API_URL_OVERRIDE_KEY)
+        }
+      } catch {
+        // Ignore storage access errors
+      }
+    }
+    return envOrProdUrl
+  }
+  return getStoredPushApiUrlOverride()
 }
 
 export function isPushApiConfigured(): boolean {
@@ -341,6 +389,32 @@ export async function resolveVapidPublicKey(apiBase: string): Promise<string> {
   return res.data.publicKey.trim()
 }
 
+export function isPushSubscriptionResetStatus(status?: number): boolean {
+  return status === 404 || status === 410
+}
+
+export function evaluatePermissionAndSubscription(
+  hasActiveSub: boolean,
+  permission: NotificationPermission | 'unsupported',
+): { subscribed: boolean; permissionWarning: string } {
+  if (permission === 'denied') {
+    return {
+      subscribed: false,
+      permissionWarning:
+        'Notifications are blocked in your browser site settings. Re-allow notifications for GoalSpace to receive alerts and Background Push.',
+    }
+  }
+  if (permission !== 'granted') {
+    return {
+      subscribed: false,
+      permissionWarning: hasActiveSub
+        ? 'Browser notification permission is no longer granted. Allow notifications in site settings and re-enable Background Push.'
+        : '',
+    }
+  }
+  return { subscribed: hasActiveSub, permissionWarning: '' }
+}
+
 export async function getActivePushSubscription(
   swReg: ServiceWorkerRegistration | null,
 ): Promise<PushSubscription | null> {
@@ -352,8 +426,70 @@ export async function getActivePushSubscription(
   }
 }
 
+export interface SubscribeDeviceOptions {
+  forceRotateSubscription?: boolean
+  allowPrompt?: boolean
+  swReadyTimeoutMs?: number
+}
+
+export async function resolveActiveServiceWorkerRegistration(
+  swReg: ServiceWorkerRegistration | null,
+  timeoutMs = 8_000,
+): Promise<ServiceWorkerRegistration> {
+  if (swReg?.active) {
+    return swReg
+  }
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) {
+    throw new Error('Service Worker is not supported in this browser.')
+  }
+
+  let candidate = swReg
+  if (!candidate && typeof navigator.serviceWorker.register === 'function') {
+    try {
+      candidate = await navigator.serviceWorker.register('/sw.js', {
+        scope: '/',
+      })
+    } catch {
+      throw new Error(
+        'Could not register the GoalSpace Service Worker. Reload the page over HTTPS and try again.',
+      )
+    }
+  }
+
+  if (candidate?.active) {
+    return candidate
+  }
+
+  let timerId: ReturnType<typeof setTimeout> | undefined
+  try {
+    const readyReg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => {
+        timerId = setTimeout(() => {
+          reject(
+            new Error(
+              'Service Worker activation timed out. Reload GoalSpace and try again.',
+            ),
+          )
+        }, timeoutMs)
+      }),
+    ])
+    if (!readyReg?.active) {
+      throw new Error(
+        'Service Worker is not active yet. Reload GoalSpace and try again.',
+      )
+    }
+    return readyReg
+  } finally {
+    if (timerId !== undefined) {
+      clearTimeout(timerId)
+    }
+  }
+}
+
 export async function subscribeDeviceToWebPush(
   swReg: ServiceWorkerRegistration | null,
+  options: SubscribeDeviceOptions = {},
 ): Promise<PushSubscription> {
   if (!isBrowserPushSupported()) {
     throw new Error(
@@ -363,15 +499,20 @@ export async function subscribeDeviceToWebPush(
   const apiBase = getPushApiBaseUrl()
   if (!apiBase) {
     throw new Error(
-      'Push backend URL is not configured yet (set VITE_PUSH_API_URL).',
+      'Background push service URL is unavailable in this environment.',
     )
   }
 
-  const registration = swReg ?? (await navigator.serviceWorker.ready)
+  const registration = await resolveActiveServiceWorkerRegistration(
+    swReg,
+    options.swReadyTimeoutMs,
+  )
   const permission =
     Notification.permission === 'granted'
       ? 'granted'
-      : await Notification.requestPermission()
+      : options.allowPrompt === false
+        ? Notification.permission
+        : await Notification.requestPermission()
 
   if (permission !== 'granted') {
     throw new Error(
@@ -386,17 +527,22 @@ export async function subscribeDeviceToWebPush(
 
   let subscription = await registration.pushManager.getSubscription()
   if (subscription) {
-    // Re-subscribe if existing applicationServerKey differs (e.g. rotated VAPID keys)
-    const existingKey = subscription.options?.applicationServerKey
-    if (existingKey) {
-      const existingBytes = new Uint8Array(existingKey)
-      const sameLength = existingBytes.length === applicationServerKey.length
-      const sameBytes =
-        sameLength &&
-        existingBytes.every((b, idx) => b === applicationServerKey[idx])
-      if (!sameBytes) {
-        await subscription.unsubscribe()
-        subscription = null
+    if (options.forceRotateSubscription) {
+      await subscription.unsubscribe().catch(() => false)
+      subscription = null
+    } else {
+      // Re-subscribe if existing applicationServerKey differs (e.g. rotated VAPID keys)
+      const existingKey = subscription.options?.applicationServerKey
+      if (existingKey) {
+        const existingBytes = new Uint8Array(existingKey)
+        const sameLength = existingBytes.length === applicationServerKey.length
+        const sameBytes =
+          sameLength &&
+          existingBytes.every((b, idx) => b === applicationServerKey[idx])
+        if (!sameBytes) {
+          await subscription.unsubscribe().catch(() => false)
+          subscription = null
+        }
       }
     }
   }
@@ -449,9 +595,12 @@ export async function registerUpdatedSubscriptionWithBackend(
       subscription: subscriptionJson,
     }),
   })
-  if (res.ok) {
-    await persistPushMetaForServiceWorker(apiBase, identity, undefined, false)
-  }
+  await persistPushMetaForServiceWorker(
+    apiBase,
+    identity,
+    undefined,
+    !res.ok,
+  )
   return res.ok
 }
 
@@ -801,6 +950,146 @@ export async function sendTestPushNotification(): Promise<{
   return { ok: true, status: res.data.status ?? res.status }
 }
 
+export interface TestPushResult {
+  ok: boolean
+  status?: number
+  error?: string
+}
+
+export interface TestPushRecoveryDeps {
+  permission: NotificationPermission | 'unsupported'
+  hasSwRegistration: boolean
+  sendTest: () => Promise<TestPushResult>
+  recover: (rotateExpiredSubscription: boolean) => Promise<boolean>
+}
+
+export interface TestPushRecoveryOutcome {
+  ok: boolean
+  status?: number
+  resetSubscription: boolean
+  recovered: boolean
+  statusMessage: string
+  errorMessage: string
+}
+
+/**
+ * Coordinates bounded recovery when a test push encounters HTTP 404 (missing server row,
+ * preserve still-valid browser subscription) or 410 (expired endpoint, rotate subscription).
+ * Unrelated errors (400/401/403/500) never trigger subscription reset or recovery.
+ */
+export async function runTestPushWithRecovery({
+  permission,
+  hasSwRegistration,
+  sendTest,
+  recover,
+}: TestPushRecoveryDeps): Promise<TestPushRecoveryOutcome> {
+  const res = await sendTest()
+  if (res.ok) {
+    return {
+      ok: true,
+      status: res.status,
+      resetSubscription: false,
+      recovered: false,
+      statusMessage: `Push service accepted the test notification (HTTP ${res.status}). Check your system/device notification tray.`,
+      errorMessage: '',
+    }
+  }
+
+  if (!isPushSubscriptionResetStatus(res.status)) {
+    return {
+      ok: false,
+      status: res.status,
+      resetSubscription: false,
+      recovered: false,
+      statusMessage: '',
+      errorMessage: res.error || 'Failed to send test push.',
+    }
+  }
+
+  if (permission !== 'granted' || !hasSwRegistration) {
+    return {
+      ok: false,
+      status: res.status,
+      resetSubscription: true,
+      recovered: false,
+      statusMessage: '',
+      errorMessage:
+        res.error ||
+        'Background push subscription is missing or expired on the server. Re-enable Background Push to continue.',
+    }
+  }
+
+  const rotateFirst = res.status === 410
+  const firstRecovered = await recover(rotateFirst)
+  if (!firstRecovered) {
+    return {
+      ok: false,
+      status: res.status,
+      resetSubscription: true,
+      recovered: false,
+      statusMessage: '',
+      errorMessage: '',
+    }
+  }
+
+  const retry1 = await sendTest()
+  if (retry1.ok) {
+    return {
+      ok: true,
+      status: retry1.status,
+      resetSubscription: false,
+      recovered: true,
+      statusMessage: `Restored server push subscription and sent test notification (HTTP ${retry1.status}). Check your system/device notification tray.`,
+      errorMessage: '',
+    }
+  }
+
+  // If 404 preserved an endpoint that turned out to be 410 Gone at FCM, rotate once and stop
+  if (!rotateFirst && retry1.status === 410) {
+    const rotated = await recover(true)
+    if (!rotated) {
+      return {
+        ok: false,
+        status: 410,
+        resetSubscription: true,
+        recovered: false,
+        statusMessage: '',
+        errorMessage: '',
+      }
+    }
+    const retry2 = await sendTest()
+    if (retry2.ok) {
+      return {
+        ok: true,
+        status: retry2.status,
+        resetSubscription: false,
+        recovered: true,
+        statusMessage: `Rotated expired push subscription and sent test notification (HTTP ${retry2.status}). Check your system/device notification tray.`,
+        errorMessage: '',
+      }
+    }
+    const stillReset = isPushSubscriptionResetStatus(retry2.status)
+    return {
+      ok: false,
+      status: retry2.status,
+      resetSubscription: stillReset,
+      recovered: !stillReset,
+      statusMessage: '',
+      errorMessage: retry2.error || 'Subscription rotated, but test push failed.',
+    }
+  }
+
+  const stillReset = isPushSubscriptionResetStatus(retry1.status)
+  return {
+    ok: false,
+    status: retry1.status,
+    resetSubscription: stillReset,
+    recovered: !stillReset,
+    statusMessage: '',
+    errorMessage: retry1.error || 'Subscription restored, but test push failed.',
+  }
+}
+
 export async function fetchPushStatusAndReceipts(
   acknowledgeIds: string[] = [],
 ): Promise<PushStatusResponse | null> {
@@ -823,7 +1112,7 @@ export async function fetchPushStatusAndReceipts(
     if (!res.ok) return null
     const subscribed = Boolean(res.data.subscribed)
     if (subscribed) {
-      void persistPushMetaForServiceWorker(apiBase, identity)
+      await persistPushMetaForServiceWorker(apiBase, identity)
     }
     return {
       subscribed,

@@ -29,8 +29,6 @@ interface SettingsViewProps {
   notificationPermission: NotificationPermissionState
   pushSupported: boolean
   pushConfigured: boolean
-  pushEnvConfigured: boolean
-  pushApiUrl: string
   pushSubscribed: boolean
   pushBusy: boolean
   pushQueuedCount: number | null
@@ -52,7 +50,6 @@ interface SettingsViewProps {
   onChangeThemePreference: (pref: ThemePreference) => void
   onToggleNotificationsEnabled: () => void
   onRequestNotificationPermission: () => Promise<void>
-  onSavePushApiUrl: (url: string) => void
   onEnableWebPush: () => Promise<void>
   onDisableWebPush: () => Promise<void>
   onSendTestPush: () => Promise<void>
@@ -76,8 +73,6 @@ export function SettingsView({
   notificationPermission,
   pushSupported,
   pushConfigured,
-  pushEnvConfigured,
-  pushApiUrl,
   pushSubscribed,
   pushBusy,
   pushQueuedCount,
@@ -90,7 +85,6 @@ export function SettingsView({
   onChangeThemePreference,
   onToggleNotificationsEnabled,
   onRequestNotificationPermission,
-  onSavePushApiUrl,
   onEnableWebPush,
   onDisableWebPush,
   onSendTestPush,
@@ -114,7 +108,6 @@ export function SettingsView({
     ),
   )
   const [windowError, setWindowError] = useState('')
-  const [draftPushUrl, setDraftPushUrl] = useState(pushApiUrl)
 
   const INTERVAL_PRESETS = [
     { minutes: 15, label: '15m' },
@@ -333,44 +326,18 @@ export function SettingsView({
           </div>
 
           <span
-            className={`settings-pill ${pushSubscribed && pushConfigured ? 'is-ok' : ''}`}
+            className={`settings-pill ${pushSubscribed && pushConfigured && notificationPermission === 'granted' ? 'is-ok' : ''}`}
           >
             {!pushSupported
               ? 'Unsupported'
               : !pushConfigured
                 ? 'Backend Not Configured'
-                : pushSubscribed
-                  ? 'Subscribed'
-                  : 'Not Subscribed'}
+                : notificationPermission === 'denied'
+                  ? 'Permission Blocked'
+                  : pushSubscribed
+                    ? 'Subscribed'
+                    : 'Not Subscribed'}
           </span>
-        </div>
-
-        <div className="settings-push-url-row">
-          <div className="settings-field settings-field-grow">
-            <label htmlFor="push-worker-url" className="settings-label">
-              Push Worker URL{' '}
-              {pushEnvConfigured ? '(configured via build environment)' : '(VITE_PUSH_API_URL)'}
-            </label>
-            <input
-              id="push-worker-url"
-              type="url"
-              className="settings-input"
-              placeholder="https://goalspace-push-worker.your-subdomain.workers.dev"
-              value={pushEnvConfigured ? pushApiUrl : draftPushUrl}
-              disabled={pushEnvConfigured}
-              onChange={(e) => setDraftPushUrl(e.target.value)}
-            />
-          </div>
-
-          {!pushEnvConfigured && (
-            <button
-              type="button"
-              className="settings-btn settings-btn-secondary"
-              onClick={() => onSavePushApiUrl(draftPushUrl)}
-            >
-              Save Worker URL
-            </button>
-          )}
         </div>
 
         <div className="settings-actions-row">
@@ -404,6 +371,22 @@ export function SettingsView({
             </button>
           )}
         </div>
+
+        {!pushConfigured && (
+          <p className="settings-card-subtitle" role="status">
+            Background push service is unavailable in this environment. Local
+            alerts still fire while GoalSpace is open.
+          </p>
+        )}
+
+        {pushConfigured &&
+          notificationPermission === 'denied' &&
+          !pushErrorMessage && (
+            <p className="settings-error" role="alert">
+              Notifications are blocked in your browser site settings. Re-allow
+              notifications for GoalSpace to enable Background Push.
+            </p>
+          )}
 
         {pushSubscribed && pushQueuedCount !== null && (
           <p className="settings-card-subtitle">

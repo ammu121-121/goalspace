@@ -112,18 +112,18 @@ import { isTaskCompleted, toggleTaskCompletionForDate } from './utils/tasks'
 import {
   buildPushSyncBundle,
   computeEndpointSha256Hex,
+  evaluatePermissionAndSubscription,
   fetchPushStatusAndReceipts,
   getActivePushSubscription,
-  getEnvPushApiUrl,
-  getStoredPushApiUrlOverride,
   hasPendingSwSubscriptionSync,
   isBrowserPushSupported,
   isPushApiConfigured,
   loadPendingPushSyncFlag,
   registerUpdatedSubscriptionWithBackend,
+  resolveActiveServiceWorkerRegistration,
+  runTestPushWithRecovery,
   savePendingPushSyncFlag,
   sendTestPushNotification,
-  setStoredPushApiUrlOverride,
   subscribeDeviceToWebPush,
   syncPushQueueToBackend,
   unsubscribeDeviceFromWebPush,
@@ -273,11 +273,6 @@ export default function App() {
   const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null)
 
   const pushSupported = isBrowserPushSupported()
-  const [pushApiUrlOverride, setPushApiUrlOverride] = useState<string>(
-    getStoredPushApiUrlOverride,
-  )
-  const pushEnvConfigured = Boolean(getEnvPushApiUrl())
-  const pushApiUrl = getEnvPushApiUrl() || pushApiUrlOverride
   const pushConfigured = isPushApiConfigured()
   const [isOnline, setIsOnline] = useState<boolean>(() =>
     typeof navigator === 'undefined' ? true : navigator.onLine,
@@ -472,9 +467,9 @@ export default function App() {
   const applyReceiptsRef = useRef<
     (receipts: (PushReceipt & { tag?: string })[]) => void
   >(() => {})
-  const recoverSubscriptionRef = useRef<() => Promise<boolean>>(
-    async () => false,
-  )
+  const recoverSubscriptionRef = useRef<
+    (options?: { rotateExpiredSubscription?: boolean }) => Promise<boolean>
+  >(async () => false)
   const flushPushSyncRef = useRef<(keepalive?: boolean) => Promise<void>>(
     async () => {},
   )
@@ -508,7 +503,9 @@ export default function App() {
     }
   }
 
-  const recoverServerPushSubscription = async (): Promise<boolean> => {
+  const recoverServerPushSubscription = async (options?: {
+    rotateExpiredSubscription?: boolean
+  }): Promise<boolean> => {
     const swReg = swRegistrationRef.current
     if (!swReg || !isPushApiConfigured()) return false
     if (typeof navigator !== 'undefined' && !navigator.onLine) return false
@@ -522,7 +519,10 @@ export default function App() {
     if (pushRecoveringRef.current) return false
     pushRecoveringRef.current = true
     try {
-      await subscribeDeviceToWebPush(swReg)
+      await subscribeDeviceToWebPush(swReg, {
+        forceRotateSubscription: Boolean(options?.rotateExpiredSubscription),
+        allowPrompt: false,
+      })
       setPushSubscribed(true)
       setPushErrorMessage('')
       if (pushSyncBuilderRef.current) {
@@ -550,12 +550,26 @@ export default function App() {
   }
 
   const pollPushReceipts = async (force = false) => {
+    const currentPerm = getInitialNotificationPermission()
+    setNotificationPermission(currentPerm)
     if (!swRegistrationRef.current || !isPushApiConfigured()) return
     const nowMs = Date.now()
     if (!force && nowMs - lastReceiptPollMsRef.current < 30_000) return
     lastReceiptPollMsRef.current = nowMs
     const activeSub = await getActivePushSubscription(swRegistrationRef.current)
-    setPushSubscribed(Boolean(activeSub))
+    const permState = evaluatePermissionAndSubscription(
+      Boolean(activeSub),
+      currentPerm,
+    )
+    setPushSubscribed(permState.subscribed)
+    if (!permState.subscribed) {
+      if (permState.permissionWarning && (activeSub || pushSubscribedRef.current)) {
+        setPushQueuedCount(0)
+        setPushStatusMessage('')
+        setPushErrorMessage(permState.permissionWarning)
+      }
+      return
+    }
     if (!activeSub) return
     if (typeof navigator !== 'undefined' && !navigator.onLine) return
 
@@ -584,6 +598,7 @@ export default function App() {
       }
     }
 
+    setPushErrorMessage('')
     setPushQueuedCount(status.queuedJobs)
     if (status.receipts.length > 0) {
       applyDeliveredReceipts(status.receipts)
@@ -622,14 +637,16 @@ export default function App() {
     let cancelled = false
 
     navigator.serviceWorker
-      .register('/sw.js')
+      .register('/sw.js', { scope: '/' })
       .then(async (reg) => {
         if (cancelled) return
-        swRegistrationRef.current = reg
+        const activeReg = await resolveActiveServiceWorkerRegistration(reg)
+        if (cancelled) return
+        swRegistrationRef.current = activeReg
         await pollPushReceiptsRef.current(true)
       })
       .catch(() => {
-        // Service Worker unavailable (e.g. insecure origin or unsupported context)
+        // Service Worker unavailable, failed registration, or activation timed out
       })
 
     const handleSwMessage = (event: MessageEvent) => {
@@ -660,8 +677,11 @@ export default function App() {
       ) {
         void registerUpdatedSubscriptionWithBackend(data.subscription).then(
           (ok) => {
-            if (ok && hasPendingPushSyncRef.current) {
-              void flushPushSyncRef.current(false)
+            if (ok) {
+              setPushSubscribed(true)
+              if (hasPendingPushSyncRef.current) {
+                void flushPushSyncRef.current(false)
+              }
             }
           },
         )
@@ -794,7 +814,6 @@ export default function App() {
   }, [
     pushSubscribed,
     pushConfigured,
-    pushApiUrlOverride,
     notificationsEnabled,
     reminders,
     tasks,
@@ -1443,17 +1462,6 @@ export default function App() {
     setNotificationsEnabled((prev) => !prev)
   }
 
-  const handleSavePushApiUrl = (url: string) => {
-    setStoredPushApiUrlOverride(url)
-    setPushApiUrlOverride(getStoredPushApiUrlOverride())
-    setPushErrorMessage('')
-    setPushStatusMessage(
-      url.trim()
-        ? 'Push Worker URL saved locally. Click "Enable background push" to subscribe this device.'
-        : 'Custom Push Worker URL cleared.',
-    )
-  }
-
   const handleEnableWebPush = async () => {
     setPushBusy(true)
     setPushErrorMessage('')
@@ -1523,6 +1531,8 @@ export default function App() {
     setPushBusy(true)
     setPushErrorMessage('')
     setPushStatusMessage('')
+    const currentPerm = getInitialNotificationPermission()
+    setNotificationPermission(currentPerm)
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
       setPushErrorMessage(
         'You are offline. Reconnect to the internet to send a test push notification.',
@@ -1531,17 +1541,24 @@ export default function App() {
       return
     }
     try {
-      const res = await sendTestPushNotification()
-      if (!res.ok) {
-        if (res.status === 410) {
+      const outcome = await runTestPushWithRecovery({
+        permission: currentPerm,
+        hasSwRegistration: Boolean(swRegistrationRef.current),
+        sendTest: () => sendTestPushNotification(),
+        recover: async (rotateExpiredSubscription) => {
           setPushSubscribed(false)
           setPushQueuedCount(0)
-        }
-        setPushErrorMessage(res.error || 'Failed to send test push.')
-      } else {
-        setPushStatusMessage(
-          `Push service accepted the test notification (HTTP ${res.status}). Check your system/device notification tray.`,
-        )
+          return recoverServerPushSubscription({ rotateExpiredSubscription })
+        },
+      })
+      if (outcome.resetSubscription) {
+        setPushSubscribed(false)
+        setPushQueuedCount(0)
+      }
+      if (outcome.ok) {
+        setPushStatusMessage(outcome.statusMessage)
+      } else if (outcome.errorMessage) {
+        setPushErrorMessage(outcome.errorMessage)
       }
     } catch (err) {
       setPushErrorMessage(
@@ -2276,8 +2293,6 @@ export default function App() {
               notificationPermission={notificationPermission}
               pushSupported={pushSupported}
               pushConfigured={pushConfigured}
-              pushEnvConfigured={pushEnvConfigured}
-              pushApiUrl={pushApiUrl}
               pushSubscribed={pushSubscribed}
               pushBusy={pushBusy}
               pushQueuedCount={pushQueuedCount}
@@ -2301,7 +2316,6 @@ export default function App() {
               onRequestNotificationPermission={
                 handleRequestNotificationPermission
               }
-              onSavePushApiUrl={handleSavePushApiUrl}
               onEnableWebPush={handleEnableWebPush}
               onDisableWebPush={handleDisableWebPush}
               onSendTestPush={handleSendTestPush}
